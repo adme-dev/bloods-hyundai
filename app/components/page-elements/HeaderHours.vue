@@ -35,6 +35,8 @@
 </template>
 
 <script setup lang="ts">
+import { resolveDepartmentHours } from '~/utils/tradingHours';
+
 interface Props {
   activeTab?: string;
   switchId?: string;
@@ -51,31 +53,19 @@ const mainStore = useMainStore();
 
 // Get departments from site config or use defaults
 const departments = computed(() => {
-  const siteHours = mainStore.site?.trading_hours;
-  
-  if (siteHours && typeof siteHours === 'object' && !Array.isArray(siteHours)) {
-    // If trading_hours is already an object with departments
-    if (siteHours.sales || siteHours.service || siteHours.parts) {
-      return siteHours;
-    }
-    
-    // If it's just a simple hours object, wrap it
+  const site = mainStore.site;
+  const sales = resolveDepartmentHours(site, 'sales');
+  const service = resolveDepartmentHours(site, 'service');
+  const parts = resolveDepartmentHours(site, 'parts');
+
+  if (sales || service || parts) {
     return {
-      sales: {
-        name: 'Sales',
-        hours: siteHours,
-      },
-      service: {
-        name: 'Service',
-        hours: siteHours,
-      },
-      parts: {
-        name: 'Parts',
-        hours: siteHours,
-      },
+      sales: { name: 'Sales', hours: sales || service || parts },
+      service: { name: 'Service', hours: service || sales || parts },
+      parts: { name: 'Parts', hours: parts || service || sales },
     };
   }
-  
+
   // Default hours
   const defaultHours = {
     Monday: '8:30am - 5:30pm',

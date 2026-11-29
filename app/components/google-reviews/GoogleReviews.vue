@@ -227,6 +227,7 @@
 
 <script setup lang="ts">
 import DeferredMapEmbed from './DeferredMapEmbed.vue';
+import { resolveDepartmentHours } from '~/utils/tradingHours';
 
 const mainStore = useMainStore();
 const reviewsStore = useReviewsStore();
@@ -263,63 +264,10 @@ const defaultHours = {
   'Sunday': 'Closed',
 };
 
-// Get hours for each department
-const salesHours = computed(() => {
-  const hours = mainStore.site?.trading_hours;
-  if (!hours) return defaultHours;
-  
-  if (typeof hours === 'object' && !Array.isArray(hours)) {
-    if (hours.sales?.hours) {
-      return hours.sales.hours;
-    }
-    if (hours.Monday || hours.monday) {
-      return hours;
-    }
-  }
-  
-  return defaultHours;
-});
-
-const serviceHours = computed(() => {
-  const hours = mainStore.site?.trading_hours;
-  if (!hours) return defaultHours;
-  
-  if (typeof hours === 'object' && !Array.isArray(hours)) {
-    if (hours.service?.hours) {
-      return hours.service.hours;
-    }
-    if (hours.sales?.hours) {
-      return hours.sales.hours;
-    }
-    if (hours.Monday || hours.monday) {
-      return hours;
-    }
-  }
-  
-  return defaultHours;
-});
-
-const partsHours = computed(() => {
-  const hours = mainStore.site?.trading_hours;
-  if (!hours) return defaultHours;
-  
-  if (typeof hours === 'object' && !Array.isArray(hours)) {
-    if (hours.parts?.hours) {
-      return hours.parts.hours;
-    }
-    if (hours.service?.hours) {
-      return hours.service.hours;
-    }
-    if (hours.sales?.hours) {
-      return hours.sales.hours;
-    }
-    if (hours.Monday || hours.monday) {
-      return hours;
-    }
-  }
-  
-  return defaultHours;
-});
+// Get hours for each department (DriveAgent departments.*.trading first)
+const salesHours = computed(() => resolveDepartmentHours(mainStore.site, 'sales') || defaultHours);
+const serviceHours = computed(() => resolveDepartmentHours(mainStore.site, 'service') || defaultHours);
+const partsHours = computed(() => resolveDepartmentHours(mainStore.site, 'parts') || defaultHours);
 
 // Current department hours based on active tab
 const currentDepartmentHours = computed(() => {

@@ -337,6 +337,8 @@
 </template>
 
 <script setup lang="ts">
+import { resolveDepartmentHours } from '~/utils/tradingHours';
+
 const mainStore = useMainStore();
 const reviewsStore = useReviewsStore();
 const reviewsSection = ref<HTMLElement | null>(null);
@@ -444,45 +446,11 @@ const defaultHours = {
   'Sunday': 'Closed',
 };
 
-// Trading hours per department
-const salesHours = computed(() => {
-  const hours = mainStore.site?.trading_hours;
-  if (!hours) return defaultHours;
-  
-  if (typeof hours === 'object' && !Array.isArray(hours)) {
-    if (hours.sales?.hours) return hours.sales.hours;
-    if (hours.Monday || hours.monday) return hours;
-  }
-  
-  return defaultHours;
-});
-
-const serviceHours = computed(() => {
-  const hours = mainStore.site?.trading_hours;
-  if (!hours) return { ...defaultHours, 'Monday': '7:45 am – 5:15 pm', 'Tuesday': '7:45 am – 5:15 pm', 'Wednesday': '7:45 am – 5:15 pm', 'Thursday': '7:45 am – 5:15 pm', 'Friday': '7:45 am – 5:15 pm', 'Saturday': 'Closed' };
-  
-  if (typeof hours === 'object' && !Array.isArray(hours)) {
-    if (hours.service?.hours) return hours.service.hours;
-    if (hours.sales?.hours) return hours.sales.hours;
-    if (hours.Monday || hours.monday) return hours;
-  }
-  
-  return { ...defaultHours, 'Monday': '7:45 am – 5:15 pm', 'Tuesday': '7:45 am – 5:15 pm', 'Wednesday': '7:45 am – 5:15 pm', 'Thursday': '7:45 am – 5:15 pm', 'Friday': '7:45 am – 5:15 pm', 'Saturday': 'Closed' };
-});
-
-const partsHours = computed(() => {
-  const hours = mainStore.site?.trading_hours;
-  if (!hours) return { ...defaultHours, 'Monday': '7:45 am – 5:15 pm', 'Tuesday': '7:45 am – 5:15 pm', 'Wednesday': '7:45 am – 5:15 pm', 'Thursday': '7:45 am – 5:15 pm', 'Friday': '7:45 am – 5:15 pm', 'Saturday': 'Closed' };
-  
-  if (typeof hours === 'object' && !Array.isArray(hours)) {
-    if (hours.parts?.hours) return hours.parts.hours;
-    if (hours.service?.hours) return hours.service.hours;
-    if (hours.sales?.hours) return hours.sales.hours;
-    if (hours.Monday || hours.monday) return hours;
-  }
-  
-  return { ...defaultHours, 'Monday': '7:45 am – 5:15 pm', 'Tuesday': '7:45 am – 5:15 pm', 'Wednesday': '7:45 am – 5:15 pm', 'Thursday': '7:45 am – 5:15 pm', 'Friday': '7:45 am – 5:15 pm', 'Saturday': 'Closed' };
-});
+// Trading hours per department (DriveAgent departments.*.trading first)
+const serviceDefaultHours = { ...defaultHours, 'Monday': '7:45 am – 5:15 pm', 'Tuesday': '7:45 am – 5:15 pm', 'Wednesday': '7:45 am – 5:15 pm', 'Thursday': '7:45 am – 5:15 pm', 'Friday': '7:45 am – 5:15 pm', 'Saturday': 'Closed' };
+const salesHours = computed(() => resolveDepartmentHours(mainStore.site, 'sales') || defaultHours);
+const serviceHours = computed(() => resolveDepartmentHours(mainStore.site, 'service') || serviceDefaultHours);
+const partsHours = computed(() => resolveDepartmentHours(mainStore.site, 'parts') || serviceDefaultHours);
 
 // Format hours for display
 const formatHoursRange = (hoursObj: Record<string, any>, dayType: string) => {
